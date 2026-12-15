@@ -41,6 +41,7 @@ class StudentProfile(Base):
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     github_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    coding_platform_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     linkedin_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     resume_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     bio: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

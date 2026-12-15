@@ -48,6 +48,11 @@ export const getRecommendations = async (): Promise<EventResponse[]> => {
   return response.data.data;
 };
 
+export const getMyEvents = async (): Promise<import('@/types').MyEventResponse[]> => {
+  const response = await api.get('/events/my');
+  return response.data.data;
+};
+
 export const eventsService = {
   getEvents,
   getEvent,
@@ -56,4 +61,5 @@ export const eventsService = {
   createEvent,
   updateEvent,
   getRecommendations,
+  getMyEvents,
 };

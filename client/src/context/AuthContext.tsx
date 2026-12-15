@@ -23,7 +23,7 @@ interface AuthContextType {
   isStudent: boolean;
   isOrganizer: boolean;
   isAdmin: boolean;
-  login: (data: LoginRequest) => Promise<void>;
+  login: (data: LoginRequest) => Promise<UserSummary>;
   registerStudent: (data: StudentRegisterRequest) => Promise<void>;
   registerOrganizer: (data: OrganizerRegisterRequest) => Promise<void>;
   logout: () => void;
@@ -62,15 +62,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const login = useCallback(async (data: LoginRequest) => {
+  const login = useCallback(async (data: LoginRequest): Promise<UserSummary> => {
     const res = await authService.login(data);
     localStorage.setItem(TOKEN_KEY, res.access_token);
     setToken(res.access_token);
     setUser(res.user);
+    return res.user;
   }, []);
 
   const registerStudent = useCallback(async (data: StudentRegisterRequest) => {
-    const res = await authService.registerStudent(data);
+    await authService.registerStudent(data);
+    const res = await authService.login({ email: data.email, password: data.password });
     localStorage.setItem(TOKEN_KEY, res.access_token);
     setToken(res.access_token);
     setUser(res.user);
@@ -78,7 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerOrganizer = useCallback(
     async (data: OrganizerRegisterRequest) => {
-      const res = await authService.registerOrganizer(data);
+      await authService.registerOrganizer(data);
+      const res = await authService.login({ email: data.email, password: data.password });
       localStorage.setItem(TOKEN_KEY, res.access_token);
       setToken(res.access_token);
       setUser(res.user);

@@ -119,6 +119,58 @@ async def get_recommendations(
     return APIResponse(data=result_list)
 
 
+@router.get("/my", response_model=APIResponse[List[dict]])
+async def get_my_events(
+    current_user: User = Depends(require_role(["organizer", "admin"])),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = (
+        select(Event)
+        .where(Event.created_by == current_user.user_id)
+        .options(
+            selectinload(Event.organization),
+            selectinload(Event.rounds),
+            selectinload(Event.registrations),
+        )
+        .order_by(Event.created_at.desc())
+    )
+    events = (await db.execute(stmt)).scalars().all()
+    items = []
+    for ev in events:
+        reg_count = len(ev.registrations) if ev.registrations else 0
+        present_count = sum(1 for r in (ev.registrations or []) if r.attendance_status == "PRESENT")
+        items.append(
+            {
+                "event_id": ev.event_id,
+                "organization_id": ev.organization_id,
+                "created_by": ev.created_by,
+                "title": ev.title,
+                "description": ev.description,
+                "event_type": ev.event_type,
+                "event_mode": ev.event_mode,
+                "event_date": ev.event_date,
+                "registration_deadline": ev.registration_deadline,
+                "location": ev.location,
+                "max_participants": ev.max_participants,
+                "status": ev.status,
+                "is_approved": ev.status in [EventStatus.APPROVED, EventStatus.LIVE, EventStatus.COMPLETED],
+                "rejection_reason": ev.rejection_reason,
+                "created_at": ev.created_at,
+                "organization": {
+                    "organization_id": ev.organization.organization_id,
+                    "name": ev.organization.name,
+                    "website": ev.organization.website,
+                }
+                if ev.organization
+                else None,
+                "rounds_count": len(ev.rounds) if ev.rounds else 0,
+                "registrations_count": reg_count,
+                "present_count": present_count,
+            }
+        )
+    return APIResponse(data=items)
+
+
 @router.get("/{event_id}", response_model=APIResponse[EventResponse])
 async def get_event(event_id: int, db: AsyncSession = Depends(get_db)):
     stmt = (
@@ -177,14 +229,14 @@ async def create_event(
         registration_deadline=req.registration_deadline,
         location=req.location,
         max_participants=req.max_participants,
-        status=EventStatus.DRAFT,
+        status=EventStatus.PENDING_APPROVAL,
     )
     db.add(event)
     await db.commit()
     await db.refresh(event)
 
     return APIResponse(
-        message="Event created in DRAFT status",
+        message="Event submitted for admin approval",
         data={"event_id": event.event_id, "status": event.status},
     )
 

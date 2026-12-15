@@ -34,8 +34,8 @@ export default function OrganizerDashboardPage() {
   const loadOrganizerEvents = async () => {
     try {
       setIsLoading(true);
-      const res = await eventsService.getEvents({ limit: 50 });
-      setEvents(res.items || []);
+      const res = await eventsService.getMyEvents();
+      setEvents(res || []);
     } catch (err: any) {
       toast('error', 'Unable to retrieve organizer events.');
     } finally {

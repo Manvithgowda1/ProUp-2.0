@@ -6,6 +6,7 @@ from app.api.v1.assessments import router as assessments_router
 from app.api.v1.coding import router as coding_router
 from app.api.v1.hiring import router as hiring_router
 from app.api.v1.admin import router as admin_router
+from app.api.v1.blogs import router as blogs_router
 
 api_router = APIRouter()
 
@@ -16,3 +17,4 @@ api_router.include_router(assessments_router)
 api_router.include_router(coding_router)
 api_router.include_router(hiring_router)
 api_router.include_router(admin_router)
+api_router.include_router(blogs_router)

@@ -37,6 +37,7 @@ class StudentProfileUpdate(BaseModel):
     name: Optional[str] = None
     college_id: Optional[int] = None
     github_url: Optional[str] = None
+    coding_platform_url: Optional[str] = None
     linkedin_url: Optional[str] = None
     resume_url: Optional[str] = None
     bio: Optional[str] = None
@@ -48,6 +49,7 @@ class StudentProfileResponse(BaseModel):
     email: str
     college: Optional[CollegeResponse] = None
     github_url: Optional[str] = None
+    coding_platform_url: Optional[str] = None
     linkedin_url: Optional[str] = None
     resume_url: Optional[str] = None
     bio: Optional[str] = None

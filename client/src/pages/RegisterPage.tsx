@@ -68,9 +68,14 @@ export default function RegisterPage() {
         toast('success', 'Student registration confirmed.');
         navigate('/events');
       } catch (err: any) {
-        const detail = err?.response?.data?.detail || err?.response?.data?.message || 'Registration failed.';
-        setErrorMsg(typeof detail === 'string' ? detail : JSON.stringify(detail));
-        toast('error', 'Registration error.');
+        const status = err?.response?.status;
+        const detail =
+          status === 409
+            ? 'This email is already registered. Please sign in or use a different email.'
+            : err?.response?.data?.detail || err?.response?.data?.message || 'Registration failed.';
+        const msg = typeof detail === 'string' ? detail : JSON.stringify(detail);
+        setErrorMsg(msg);
+        toast('error', msg);
       } finally {
         setIsSubmitting(false);
       }
@@ -98,9 +103,14 @@ export default function RegisterPage() {
         toast('success', 'Organizer account registered. Awaiting verification.');
         navigate('/organizer/dashboard');
       } catch (err: any) {
-        const detail = err?.response?.data?.detail || err?.response?.data?.message || 'Registration failed.';
-        setErrorMsg(typeof detail === 'string' ? detail : JSON.stringify(detail));
-        toast('error', 'Registration error.');
+        const status = err?.response?.status;
+        const detail =
+          status === 409
+            ? 'This email is already registered. Please sign in or use a different email.'
+            : err?.response?.data?.detail || err?.response?.data?.message || 'Registration failed.';
+        const msg = typeof detail === 'string' ? detail : JSON.stringify(detail);
+        setErrorMsg(msg);
+        toast('error', msg);
       } finally {
         setIsSubmitting(false);
       }

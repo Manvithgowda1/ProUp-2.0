@@ -78,6 +78,7 @@ async def get_my_profile(
             email=current_user.email,
             college=college_data,
             github_url=profile.github_url,
+            coding_platform_url=profile.coding_platform_url,
             linkedin_url=profile.linkedin_url,
             resume_url=profile.resume_url,
             bio=profile.bio,
@@ -104,6 +105,8 @@ async def update_my_profile(
         profile.college_id = req.college_id
     if req.github_url is not None:
         profile.github_url = req.github_url
+    if req.coding_platform_url is not None:
+        profile.coding_platform_url = req.coding_platform_url
     if req.linkedin_url is not None:
         profile.linkedin_url = req.linkedin_url
     if req.resume_url is not None:

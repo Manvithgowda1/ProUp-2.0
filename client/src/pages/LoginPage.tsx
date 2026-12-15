@@ -27,9 +27,15 @@ export default function LoginPage() {
 
     try {
       setIsSubmitting(true);
-      await login({ email, password });
+      const loggedInUser = await login({ email, password });
       toast('success', 'Authentication successful.');
-      navigate('/events');
+      if (loggedInUser.role === 'organizer') {
+        navigate('/organizer/dashboard');
+      } else if (loggedInUser.role === 'admin') {
+        navigate('/admin/organizers');
+      } else {
+        navigate('/events');
+      }
     } catch (err: any) {
       const detail = err?.response?.data?.detail || err?.response?.data?.message || 'Invalid email or password.';
       setErrorMsg(detail);

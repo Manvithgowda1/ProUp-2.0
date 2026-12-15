@@ -8,10 +8,14 @@ import {
   ArrowUpRight, 
   Info,
   Medal,
-  CheckCircle2
+  CheckCircle2,
+  Github,
+  Code2,
+  Link2
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { Input } from '@/components/ui/Input';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { studentsService } from '@/services/students';
 import { StudentAchievementsOverviewResponse } from '@/types';
@@ -19,6 +23,10 @@ import { useToast } from '@/components/ui/Toast';
 
 export default function AchievementsPage() {
   const [data, setData] = useState<StudentAchievementsOverviewResponse | null>(null);
+  const [githubUrl, setGithubUrl] = useState('');
+  const [codingPlatformUrl, setCodingPlatformUrl] = useState('');
+  const [isEditingLinks, setIsEditingLinks] = useState(false);
+  const [isSavingLinks, setIsSavingLinks] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const { toast } = useToast();
@@ -30,26 +38,53 @@ export default function AchievementsPage() {
   const loadAchievements = async () => {
     try {
       setIsLoading(true);
-      const res = await studentsService.getAchievements();
-      setData(res);
-    } catch (err: any) {
-      // If student hasn't logged competitive results yet, provide initial baseline portfolio
-      setData({
-        events_attended: 0,
-        events_won: 0,
-        points_earned: 0,
-        achievements_count: 0,
-        breakdown: {
-          attendance_points: 0,
-          podium_points: 0,
-          rank_1_count: 0,
-          rank_2_count: 0,
-          rank_3_count: 0,
-        },
-        achievements: [],
-      });
+      const [achRes, profileRes] = await Promise.all([
+        studentsService.getAchievements().catch(() => null),
+        studentsService.getProfile().catch(() => null),
+      ]);
+      if (profileRes) {
+        setGithubUrl(profileRes.github_url || '');
+        setCodingPlatformUrl(profileRes.coding_platform_url || '');
+      }
+      if (achRes) {
+        setData(achRes);
+      } else {
+        setData({
+          events_attended: 0,
+          events_won: 0,
+          points_earned: 0,
+          achievements_count: 0,
+          breakdown: {
+            attendance_points: 0,
+            podium_points: 0,
+            rank_1_count: 0,
+            rank_2_count: 0,
+            rank_3_count: 0,
+          },
+          achievements: [],
+        });
+      }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSaveLinks = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setIsSavingLinks(true);
+      const updated = await studentsService.updateProfile({
+        github_url: githubUrl.trim() || undefined,
+        coding_platform_url: codingPlatformUrl.trim() || undefined,
+      });
+      setGithubUrl(updated.github_url || '');
+      setCodingPlatformUrl(updated.coding_platform_url || '');
+      setIsEditingLinks(false);
+      toast('success', 'Developer profile links updated.');
+    } catch {
+      toast('error', 'Failed to save developer profile links.');
+    } finally {
+      setIsSavingLinks(false);
     }
   };
 
@@ -191,6 +226,117 @@ export default function AchievementsPage() {
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Linked Developer Profiles (GitHub & Coding Platform) */}
+        <div className="bg-white border border-zinc-200 rounded-xl p-8 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-100 pb-4">
+            <div>
+              <h2 className="text-xl font-bold text-black flex items-center gap-2">
+                <Link2 className="w-5 h-5" /> Linked Developer Profiles
+              </h2>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Connect your GitHub and competitive coding platform profile to showcase your verified engineering track record
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsEditingLinks((prev) => !prev)}
+            >
+              {isEditingLinks ? 'Cancel' : 'Edit Links'}
+            </Button>
+          </div>
+
+          {isEditingLinks ? (
+            <form onSubmit={handleSaveLinks} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Input
+                  label="GitHub Profile URL"
+                  type="url"
+                  placeholder="https://github.com/username"
+                  value={githubUrl}
+                  onChange={(e) => setGithubUrl(e.target.value)}
+                  icon={Github}
+                />
+                <Input
+                  label="Coding Platform URL (LeetCode, Codeforces, HackerRank, etc.)"
+                  type="url"
+                  placeholder="https://leetcode.com/u/username"
+                  value={codingPlatformUrl}
+                  onChange={(e) => setCodingPlatformUrl(e.target.value)}
+                  icon={Code2}
+                />
+              </div>
+              <div className="flex justify-end">
+                <Button type="submit" loading={isSavingLinks}>
+                  Save Profile Links
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="border border-zinc-200 rounded-lg p-5 flex items-center justify-between gap-4 bg-zinc-50">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-10 w-10 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
+                    <Github className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-mono uppercase text-zinc-500">GitHub</p>
+                    {githubUrl ? (
+                      <p className="text-sm font-medium text-black truncate">{githubUrl}</p>
+                    ) : (
+                      <p className="text-xs text-zinc-500">Not linked yet</p>
+                    )}
+                  </div>
+                </div>
+                {githubUrl ? (
+                  <a
+                    href={githubUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-zinc-300 bg-white text-xs font-medium text-black hover:border-black shrink-0"
+                  >
+                    Open <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                ) : (
+                  <Button variant="outline" size="sm" onClick={() => setIsEditingLinks(true)}>
+                    Link
+                  </Button>
+                )}
+              </div>
+
+              <div className="border border-zinc-200 rounded-lg p-5 flex items-center justify-between gap-4 bg-zinc-50">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-10 w-10 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
+                    <Code2 className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-mono uppercase text-zinc-500">Coding Platform</p>
+                    {codingPlatformUrl ? (
+                      <p className="text-sm font-medium text-black truncate">{codingPlatformUrl}</p>
+                    ) : (
+                      <p className="text-xs text-zinc-500">Not linked yet</p>
+                    )}
+                  </div>
+                </div>
+                {codingPlatformUrl ? (
+                  <a
+                    href={codingPlatformUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-zinc-300 bg-white text-xs font-medium text-black hover:border-black shrink-0"
+                  >
+                    Open <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                ) : (
+                  <Button variant="outline" size="sm" onClick={() => setIsEditingLinks(true)}>
+                    Link
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Verified Credentials & Certificates List */}

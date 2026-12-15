@@ -75,6 +75,36 @@ async def verify_organizer(
     return APIResponse(message=f"Organizer verification set to {status_upper}", data={"user_id": user_id})
 
 
+@router.get("/events/pending", response_model=APIResponse[List[dict]])
+async def get_pending_events(
+    current_user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = (
+        select(Event)
+        .where(Event.status.in_([EventStatus.PENDING_APPROVAL, EventStatus.DRAFT]))
+        .options(selectinload(Event.organization), selectinload(Event.creator))
+        .order_by(Event.created_at.desc())
+    )
+    events = (await db.execute(stmt)).scalars().all()
+    data = [
+        {
+            "event_id": ev.event_id,
+            "title": ev.title,
+            "description": ev.description,
+            "event_type": ev.event_type,
+            "event_mode": ev.event_mode,
+            "event_date": ev.event_date,
+            "registration_deadline": ev.registration_deadline,
+            "status": ev.status,
+            "organization_name": ev.organization.name if ev.organization else "",
+            "creator_email": ev.creator.email if ev.creator else "",
+        }
+        for ev in events
+    ]
+    return APIResponse(data=data)
+
+
 @router.post("/events/{event_id}/moderate", response_model=APIResponse[dict])
 async def moderate_event(
     event_id: int,
