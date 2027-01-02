@@ -1,5 +1,6 @@
 from typing import Optional, List
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, Field, field_validator
+from app.core.security import validate_safe_http_url
 
 
 class SkillResponse(BaseModel):
@@ -34,13 +35,18 @@ class CollegeResponse(BaseModel):
 
 
 class StudentProfileUpdate(BaseModel):
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=2, max_length=150)
     college_id: Optional[int] = None
-    github_url: Optional[str] = None
-    coding_platform_url: Optional[str] = None
-    linkedin_url: Optional[str] = None
-    resume_url: Optional[str] = None
-    bio: Optional[str] = None
+    github_url: Optional[str] = Field(None, max_length=500)
+    coding_platform_url: Optional[str] = Field(None, max_length=500)
+    linkedin_url: Optional[str] = Field(None, max_length=500)
+    resume_url: Optional[str] = Field(None, max_length=500)
+    bio: Optional[str] = Field(None, max_length=2000)
+
+    @field_validator("github_url", "coding_platform_url", "linkedin_url", "resume_url")
+    @classmethod
+    def check_urls(cls, v: Optional[str]) -> Optional[str]:
+        return validate_safe_http_url(v)
 
 
 class StudentProfileResponse(BaseModel):
